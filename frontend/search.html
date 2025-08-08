@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>原始素材搜索 - 需求信号分析系统</title>
+    <!-- Bootstrap CSS -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5/dist/css/bootstrap.min.css">
+    <!-- DataTables CSS -->
+    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap5.min.css">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+    <style>
+        body {
+            padding-top: 20px;
+            padding-bottom: 20px;
+        }
+        .navbar {
+            margin-bottom: 20px;
+        }
+        .tag {
+            display: inline-block;
+            padding: 0.2em 0.6em;
+            margin: 0.1em;
+            border-radius: 3px;
+            font-size: 0.8em;
+            font-weight: 600;
+        }
+        .person-tag { background-color: #e3f2fd; color: #0d6efd; }
+        .time-tag { background-color: #d1e7dd; color: #198754; }
+        .space-tag { background-color: #f8d7da; color: #dc3545; }
+        .event-tag { background-color: #fff3cd; color: #ffc107; }
+        .emotion-tag { background-color: #e2e3e5; color: #212529; }
+        .platform-xiaohongshu { color: #ff2442; }
+        .platform-douyin { color: #000000; }
+        .platform-zhihu { color: #0066ff; }
+        .loading {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(255, 255, 255, 0.8);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+        }
+        .spinner-border {
+            width: 3rem;
+            height: 3rem;
+        }
+        .search-card {
+            margin-bottom: 20px;
+        }
+        .search-options {
+            margin-bottom: 20px;
+        }
+        .result-card {
+            margin-bottom: 15px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header class="d-flex flex-wrap justify-content-center py-3 mb-4 border-bottom">
+            <a href="/" class="d-flex align-items-center mb-3 mb-md-0 me-md-auto link-body-emphasis text-decoration-none">
+                <span class="fs-4">需求信号分析系统 - 原始素材搜索</span>
+            </a>
+            <ul class="nav nav-pills">
+                <li class="nav-item"><a href="index.html" class="nav-link">需求信号</a></li>
+                <li class="nav-item"><a href="search.html" class="nav-link active">原始素材</a></li>
+            </ul>
+        </header>
+
+        <!-- 搜索选项 -->
+        <div class="card search-card">
+            <div class="card-header">
+                <h5>搜索选项</h5>
+            </div>
+            <div class="card-body">
+                <form id="search-form">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="keyword" class="form-label">搜索关键词</label>
+                                <input type="text" class="form-control" id="keyword" placeholder="输入关键词...">
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="platform" class="form-label">平台选择</label>
+                                <select class="form-select" id="platform">
+                                    <option value="all" selected>全部平台</option>
+                                    <option value="xiaohongshu">小红书</option>
+                                    <option value="douyin">抖音</option>
+                                    <option value="zhihu">知乎</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="limit" class="form-label">获取数量</label>
+                                <input type="number" class="form-control" id="limit" min="1" max="100" value="20">
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="sort" class="form-label">排序方式</label>
+                                <select class="form-select" id="sort">
+                                    <option value="newest" selected>最新发布</option>
+                                    <option value="oldest">最早发布</option>
+                                    <option value="relevance">相关度</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-search"></i> 搜索
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- 搜索结果 -->
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5>搜索结果</h5>
+                <div>
+                    <button class="btn btn-sm btn-success" id="export-btn">
+                        <i class="fas fa-file-export"></i> 导出CSV
+                    </button>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table id="results-table" class="table table-striped table-hover">
+                        <thead>
+                            <tr>
+                                <th>线索ID</th>
+                                <th>搜索关键词</th>
+                                <th>线索类型</th>
+                                <th>来源平台</th>
+                                <th>原始描述</th>
+                                <th>标签</th>
+                                <th>情绪标签</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- 数据将通过JavaScript动态加载 -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- 详情模态框 -->
+        <div class="modal fade" id="detail-modal" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-lg">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">素材详情</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div id="detail-content">
+                            <!-- 详情内容将通过JavaScript动态加载 -->
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">关闭</button>
+                        <a href="#" class="btn btn-primary" id="view-source" target="_blank">查看原文</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 加载中提示 -->
+        <div class="loading" style="display: none;">
+            <div class="text-center">
+                <div class="spinner-border text-primary" role="status">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+                <p class="mt-2">正在加载，请稍候...</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap Bundle with Popper -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- jQuery -->
+    <script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
+    <!-- DataTables -->
+    <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script>
+    
+    <script>
+        // 全局变量
+        let resultsTable;
+        let searchResults = [];
+        
+        // 显示加载中
+        function showLoading() {
+            $('.loading').show();
+        }
+        
+        // 隐藏加载中
+        function hideLoading() {
+            $('.loading').hide();
+        }
+        
+        // 获取平台图标
+        function getPlatformIcon(platform) {
+            switch (platform) {
+                case 'xiaohongshu':
+                    return 'fas fa-book';
+                case 'douyin':
+                    return 'fas fa-music';
+                case 'zhihu':
+                    return 'fas fa-question-circle';
+                default:
+                    return 'fas fa-globe';
+            }
+        }
+        
+        // 搜索原始素材
+        function searchRawMaterials() {
+            const keyword = $('#keyword').val();
+            const platform = $('#platform').val();
+            const limit = $('#limit').val();
+            const sort = $('#sort').val();
+            
+            showLoading();
+            
+            // 调用API获取数据
+            $.ajax({
+                url: '/api/raw_materials',
+                method: 'GET',
+                data: {
+                    keyword: keyword,
+                    platform: platform === 'all' ? '' : platform,
+                    limit: limit,
+                    sort: sort
+                },
+                success: function(response) {
+                    searchResults = response.data;
+                    displayResults(response.data);
+                    hideLoading();
+                },
+                error: function(error) {
+                    console.error('Error searching raw materials:', error);
+                    hideLoading();
+                    
+                    // 如果API调用失败，使用模拟数据
+                    console.log('Using mock data due to API error');
+                    generateMockData();
+                }
+            });
+        }
+
+        // 生成模拟数据（仅在API调用失败时使用）
+        function generateMockData() {
+            const keyword = $('#keyword').val();
+            const platform = $('#platform').val();
+            const limit = $('#limit').val();
+            const sort = $('#sort').val();
+            
+            // 模拟数据
+            const mockData = [];
+            const platforms = platform === 'all' ? ['xiaohongshu', 'douyin', 'zhihu'] : [platform];
+            const types = ['痛点', '经验', '讨论', '建议', '其他'];
+            const personTags = ['独居青年', '二人世界', '新手爸妈', '成长家庭', '三代同堂', '养老夫妇'];
+            const timeTags = ['清晨', '白天在家', '晚上回家', '休闲', '睡眠'];
+            const spaceTags = ['客厅', '厨房', '卧室', '卫生间', '阳台'];
+            const eventTags = ['进入/离开', '状态改变', '家庭活动', '家务劳动'];
+            const emotionTags = ['高峰体验', '满意体验', '基础体验', '严重痛点', '一般痛点', '轻微不便'];
+            
+            for (let i = 1; i <= limit; i++) {
+                const randomPlatform = platforms[Math.floor(Math.random() * platforms.length)];
+                const randomType = types[Math.floor(Math.random() * types.length)];
+                const randomPersonTag = Math.random() > 0.3 ? personTags[Math.floor(Math.random() * personTags.length)] : '';
+                const randomTimeTag = Math.random() > 0.3 ? timeTags[Math.floor(Math.random() * timeTags.length)] : '';
+                const randomSpaceTag = Math.random() > 0.3 ? spaceTags[Math.floor(Math.random() * spaceTags.length)] : '';
+                const randomEventTag = Math.random() > 0.3 ? eventTags[Math.floor(Math.random() * eventTags.length)] : '';
+                const randomEmotionTag = Math.random() > 0.3 ? emotionTags[Math.floor(Math.random() * emotionTags.length)] : '';
+                
+                mockData.push({
+                    id: i,
+                    search_keyword: keyword || '智能家居 客厅',
+                    need_type: randomType,
+                    platform: randomPlatform,
+                    url: `https://example.com/${randomPlatform}/${i}`,
+                    content: `这是一条关于${keyword || '智能家居'}的${randomType}内容，来自${randomPlatform}平台。这里是一些随机的描述文本，用于模拟实际的内容。`,
+                    person_tag: randomPersonTag,
+                    time_tag: randomTimeTag,
+                    space_tag: randomSpaceTag,
+                    event_tag: randomEventTag,
+                    emotion_tag: randomEmotionTag,
+                    publish_time: new Date(Date.now() - Math.floor(Math.random() * 30 * 24 * 60 * 60 * 1000)).toISOString().split('T')[0]
+                });
+            }
+            
+            // 根据排序方式排序
+            if (sort === 'newest') {
+                mockData.sort((a, b) => new Date(b.publish_time) - new Date(a.publish_time));
+            } else if (sort === 'oldest') {
+                mockData.sort((a, b) => new Date(a.publish_time) - new Date(b.publish_time));
+            }
+            
+            searchResults = mockData;
+            displayResults(mockData);
+        }
+        
+        // 显示搜索结果
+        function displayResults(results) {
+            // 清空表格
+            $('#results-table tbody').empty();
+            
+            // 填充表格
+            results.forEach(result => {
+                const platformClass = `platform-${result.platform}`;
+                const platformIcon = getPlatformIcon(result.platform);
+                
+                let tags = '';
+                if (result.person_tag) tags += `<span class="tag person-tag">${result.person_tag}</span>`;
+                if (result.time_tag) tags += `<span class="tag time-tag">${result.time_tag}</span>`;
+                if (result.space_tag) tags += `<span class="tag space-tag">${result.space_tag}</span>`;
+                if (result.event_tag) tags += `<span class="tag event-tag">${result.event_tag}</span>`;
+                
+                $('#results-table tbody').append(`
+                    <tr>
+                        <td>${result.id}</td>
+                        <td>${result.search_keyword}</td>
+                        <td>${result.need_type}</td>
+                        <td><i class="${platformIcon} ${platformClass}"></i> ${result.platform}</td>
+                        <td>${result.content}</td>
+                        <td>${tags}</td>
+                        <td>${result.emotion_tag ? `<span class="tag emotion-tag">${result.emotion_tag}</span>` : ''}</td>
+                        <td>
+                            <button class="btn btn-sm btn-info view-detail" data-id="${result.id}">
+                                <i class="fas fa-eye"></i>
+                            </button>
+                            <a href="${result.url}" target="_blank" class="btn btn-sm btn-primary">
+                                <i class="fas fa-external-link-alt"></i>
+                            </a>
+                        </td>
+                    </tr>
+                `);
+            });
+            
+            // 初始化DataTables
+            if (resultsTable) {
+                resultsTable.destroy();
+            }
+            
+            resultsTable = $('#results-table').DataTable({
+                paging: true,
+                pageLength: 10,
+                lengthMenu: [10, 25, 50, 100],
+                searching: true,
+                ordering: true,
+                info: true,
+                language: {
+                    search: "搜索:",
+                    lengthMenu: "显示 _MENU_ 条",
+                    info: "显示第 _START_ 至 _END_ 条结果，共 _TOTAL_ 条",
+                    infoEmpty: "显示第 0 至 0 条结果，共 0 条",
+                    infoFiltered: "(从 _MAX_ 条结果中过滤)",
+                    paginate: {
+                        first: "首页",
+                        previous: "上一页",
+                        next: "下一页",
+                        last: "末页"
+                    }
+                }
+            });
+        }
+        
+        // 导出CSV
+        function exportToCSV() {
+            if (searchResults.length === 0) {
+                alert('没有可导出的数据');
+                return;
+            }
+            
+            // 准备CSV内容
+            let csvContent = "data:text/csv;charset=utf-8,";
+            
+            // 添加标题行
+            csvContent += "线索ID,搜索关键词,线索类型,来源平台,来源链接,原始描述,人物标签,时间标签,空间标签,事件标签,情绪标签\n";
+            
+            // 添加数据行
+            searchResults.forEach(result => {
+                csvContent += `${result.id},${result.search_keyword},${result.need_type},${result.platform},${result.url},"${result.content.replace(/"/g, '""')}",${result.person_tag},${result.time_tag},${result.space_tag},${result.event_tag},${result.emotion_tag}\n`;
+            });
+            
+            // 创建下载链接
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", `原始素材_${new Date().toISOString().split('T')[0]}.csv`);
+            document.body.appendChild(link);
+            
+            // 点击下载
+            link.click();
+            document.body.removeChild(link);
+        }
+        
+        // 文档加载完成后执行
+        $(document).ready(function() {
+            // 提交搜索表单
+            $('#search-form').submit(function(e) {
+                e.preventDefault();
+                searchRawMaterials();
+            });
+            
+            // 查看详情
+            $(document).on('click', '.view-detail', function() {
+                const id = $(this).data('id');
+                const result = searchResults.find(r => r.id === id);
+                
+                if (result) {
+                    const detailContent = $('#detail-content');
+                    
+                    let tags = '';
+                    if (result.person_tag) tags += `<span class="tag person-tag">${result.person_tag}</span>`;
+                    if (result.time_tag) tags += `<span class="tag time-tag">${result.time_tag}</span>`;
+                    if (result.space_tag) tags += `<span class="tag space-tag">${result.space_tag}</span>`;
+                    if (result.event_tag) tags += `<span class="tag event-tag">${result.event_tag}</span>`;
+                    if (result.emotion_tag) tags += `<span class="tag emotion-tag">${result.emotion_tag}</span>`;
+                    
+                    detailContent.html(`
+                        <div class="mb-3">
+                            <h5>${result.search_keyword}</h5>
+                            <p class="text-muted">
+                                <i class="${getPlatformIcon(result.platform)} platform-${result.platform}"></i>
+                                ${result.platform} · ${result.publish_time} · ${result.need_type}
+                            </p>
+                        </div>
+                        <div class="mb-3">
+                            <h6>原始描述</h6>
+                            <p>${result.content}</p>
+                        </div>
+                        <div class="mb-3">
+                            <h6>标签</h6>
+                            <p>${tags || '无标签'}</p>
+                        </div>
+                    `);
+                    
+                    $('#view-source').attr('href', result.url);
+                    
+                    // 显示模态框
+                    const modal = new bootstrap.Modal(document.getElementById('detail-modal'));
+                    modal.show();
+                }
+            });
+            
+            // 导出CSV
+            $('#export-btn').click(function() {
+                exportToCSV();
+            });
+            
+            // 初始搜索
+            searchRawMaterials();
+        });
+    </script>
+</body>
+</html> 

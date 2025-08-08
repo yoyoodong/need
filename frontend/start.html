@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>需求信号分析系统</title>
+    <!-- Bootstrap CSS -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5/dist/css/bootstrap.min.css">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+    <style>
+        body {
+            padding-top: 20px;
+            padding-bottom: 20px;
+            background-color: #f8f9fa;
+        }
+        .card {
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s;
+            margin-bottom: 20px;
+        }
+        .card:hover {
+            transform: translateY(-5px);
+        }
+        .card-icon {
+            font-size: 3rem;
+            margin-bottom: 15px;
+        }
+        .jumbotron {
+            background-color: #fff;
+            border-radius: 10px;
+            padding: 2rem;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            margin-bottom: 2rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="jumbotron text-center">
+            <h1 class="display-4">需求信号分析系统</h1>
+            <p class="lead">自动搜索小红书/抖音/知乎的需求信号，并以表格形式展示</p>
+            <hr class="my-4">
+            <p>选择下面的功能开始使用系统</p>
+        </div>
+
+        <div class="row">
+            <div class="col-md-4">
+                <div class="card text-center p-4">
+                    <div class="card-body">
+                        <div class="card-icon text-primary">
+                            <i class="fas fa-search"></i>
+                        </div>
+                        <h5 class="card-title">原始素材搜索</h5>
+                        <p class="card-text">搜索小红书/抖音/知乎的原始素材，可按平台、关键词筛选</p>
+                        <a href="search.html" class="btn btn-primary">进入搜索</a>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card text-center p-4">
+                    <div class="card-body">
+                        <div class="card-icon text-success">
+                            <i class="fas fa-lightbulb"></i>
+                        </div>
+                        <h5 class="card-title">需求信号分析</h5>
+                        <p class="card-text">查看经过AI分析后的需求信号，包含多维度标签</p>
+                        <a href="index.html" class="btn btn-success">查看需求</a>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card text-center p-4">
+                    <div class="card-body">
+                        <div class="card-icon text-info">
+                            <i class="fas fa-spider"></i>
+                        </div>
+                        <h5 class="card-title">爬取新数据</h5>
+                        <p class="card-text">启动爬虫获取新数据，可选择平台和关键词</p>
+                        <a href="index.html#crawl-tab" class="btn btn-info">开始爬取</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row mt-4">
+            <div class="col-md-6">
+                <div class="card text-center p-4">
+                    <div class="card-body">
+                        <div class="card-icon text-warning">
+                            <i class="fas fa-file-export"></i>
+                        </div>
+                        <h5 class="card-title">导出数据</h5>
+                        <p class="card-text">将需求信号数据导出为CSV格式</p>
+                        <a href="index.html#export-tab" class="btn btn-warning">导出数据</a>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card text-center p-4">
+                    <div class="card-body">
+                        <div class="card-icon text-secondary">
+                            <i class="fas fa-cog"></i>
+                        </div>
+                        <h5 class="card-title">系统设置</h5>
+                        <p class="card-text">配置系统参数，包括爬虫设置、模型选择等</p>
+                        <a href="index.html#crawl-tab" class="btn btn-secondary">系统设置</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <footer class="mt-5 text-center text-muted">
+            <p>&copy; 2023 需求信号分析系统</p>
+        </footer>
+    </div>
+
+    <!-- Bootstrap Bundle with Popper -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html> 

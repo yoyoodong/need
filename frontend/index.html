@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>需求信号分析系统</title>
+    <!-- Bootstrap CSS -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5/dist/css/bootstrap.min.css">
+    <!-- DataTables CSS -->
+    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap5.min.css">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+    <style>
+        body {
+            padding-top: 20px;
+            padding-bottom: 20px;
+        }
+        .navbar {
+            margin-bottom: 20px;
+        }
+        .tag {
+            display: inline-block;
+            padding: 0.2em 0.6em;
+            margin: 0.1em;
+            border-radius: 3px;
+            font-size: 0.8em;
+            font-weight: 600;
+        }
+        .person-tag { background-color: #e3f2fd; color: #0d6efd; }
+        .time-tag { background-color: #d1e7dd; color: #198754; }
+        .space-tag { background-color: #f8d7da; color: #dc3545; }
+        .event-tag { background-color: #fff3cd; color: #ffc107; }
+        .emotion-tag { background-color: #e2e3e5; color: #212529; }
+        .platform-xiaohongshu { color: #ff2442; }
+        .platform-douyin { color: #000000; }
+        .platform-zhihu { color: #0066ff; }
+        .loading {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(255, 255, 255, 0.8);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+        }
+        .spinner-border {
+            width: 3rem;
+            height: 3rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header class="d-flex flex-wrap justify-content-center py-3 mb-4 border-bottom">
+            <a href="/" class="d-flex align-items-center mb-3 mb-md-0 me-md-auto link-body-emphasis text-decoration-none">
+                <span class="fs-4">需求信号分析系统</span>
+            </a>
+            <ul class="nav nav-pills">
+                <li class="nav-item"><a href="#" class="nav-link active" id="needs-tab">需求信号</a></li>
+                <li class="nav-item"><a href="#" class="nav-link" id="crawl-tab">爬取数据</a></li>
+                <li class="nav-item"><a href="#" class="nav-link" id="export-tab">导出数据</a></li>
+            </ul>
+        </header>
+
+        <!-- 需求信号表格 -->
+        <div id="needs-content" class="tab-content">
+            <div class="row mb-3">
+                <div class="col">
+                    <div class="input-group">
+                        <input type="text" class="form-control" id="search-input" placeholder="搜索关键词、平台、标签等...">
+                        <button class="btn btn-primary" id="search-btn">
+                            <i class="fas fa-search"></i> 搜索
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="table-responsive">
+                <table id="needs-table" class="table table-striped table-hover">
+                    <thead>
+                        <tr>
+                            <th>线索ID</th>
+                            <th>搜索关键词</th>
+                            <th>线索类型</th>
+                            <th>来源平台</th>
+                            <th>原始描述</th>
+                            <th>标签</th>
+                            <th>情绪标签</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- 数据将通过JavaScript动态加载 -->
+                    </tbody>
+                </table>
+            </div>
+            
+            <nav aria-label="Page navigation">
+                <ul class="pagination justify-content-center" id="pagination">
+                    <!-- 分页将通过JavaScript动态生成 -->
+                </ul>
+            </nav>
+        </div>
+
+        <!-- 爬取数据表单 -->
+        <div id="crawl-content" class="tab-content" style="display: none;">
+            <div class="card">
+                <div class="card-header">
+                    <h5>爬取新数据</h5>
+                </div>
+                <div class="card-body">
+                    <form id="crawl-form">
+                        <div class="mb-3">
+                            <label for="model-select" class="form-label">选择LLM模型</label>
+                            <select class="form-select" id="model-select">
+                                <!-- 模型选项将通过JavaScript动态加载 -->
+                            </select>
+                            <div class="form-text">选择用于判断需求信号的大语言模型</div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">选择爬取方式</label>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="crawl-type" id="crawl-type-auto" checked>
+                                <label class="form-check-label" for="crawl-type-auto">
+                                    自动生成关键词组合
+                                </label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="crawl-type" id="crawl-type-manual">
+                                <label class="form-check-label" for="crawl-type-manual">
+                                    手动输入关键词
+                                </label>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-3" id="manual-keywords-container" style="display: none;">
+                            <label for="manual-keywords" class="form-label">手动输入关键词（每行一个）</label>
+                            <textarea class="form-control" id="manual-keywords" rows="5" placeholder="例如：&#10;独居青年 清晨&#10;二人世界 厨房&#10;..."></textarea>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="max-workers" class="form-label">最大线程数</label>
+                            <input type="number" class="form-control" id="max-workers" min="1" max="10" value="3">
+                            <div class="form-text">同时爬取的线程数，建议3-5个</div>
+                        </div>
+                        
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-spider"></i> 开始爬取
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- 导出数据内容 -->
+        <div id="export-content" class="tab-content" style="display: none;">
+            <div class="card">
+                <div class="card-header">
+                    <h5>导出数据</h5>
+                </div>
+                <div class="card-body">
+                    <p>点击下方按钮导出所有需求信号数据为CSV格式</p>
+                    <button class="btn btn-success" id="export-btn">
+                        <i class="fas fa-file-export"></i> 导出CSV
+                    </button>
+                    <div id="export-result" class="mt-3"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 详情模态框 -->
+        <div class="modal fade" id="detail-modal" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-lg">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">需求详情</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div id="detail-content">
+                            <!-- 详情内容将通过JavaScript动态加载 -->
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">关闭</button>
+                        <a href="#" class="btn btn-primary" id="view-source" target="_blank">查看原文</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 加载中提示 -->
+        <div class="loading" style="display: none;">
+            <div class="text-center">
+                <div class="spinner-border text-primary" role="status">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+                <p class="mt-2">正在加载，请稍候...</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap Bundle with Popper -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- jQuery -->
+    <script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
+    <!-- DataTables -->
+    <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script>
+    
+    <script>
+        // 全局变量
+        let currentPage = 1;
+        let pageSize = 50;
+        let totalPages = 0;
+        let needsTable;
+        
+        // 显示加载中
+        function showLoading() {
+            $('.loading').show();
+        }
+        
+        // 隐藏加载中
+        function hideLoading() {
+            $('.loading').hide();
+        }
+        
+        // 切换标签页
+        function switchTab(tabId) {
+            $('.nav-link').removeClass('active');
+            $(`#${tabId}`).addClass('active');
+            
+            $('.tab-content').hide();
+            $(`#${tabId.replace('-tab', '-content')}`).show();
+        }
+        
+        // 加载需求数据
+        function loadNeeds(page = 1, search = '') {
+            showLoading();
+            
+            $.ajax({
+                url: '/api/needs',
+                method: 'GET',
+                data: {
+                    page: page,
+                    page_size: pageSize,
+                    search: search
+                },
+                success: function(response) {
+                    const needs = response.data;
+                    currentPage = response.page;
+                    totalPages = response.total_pages;
+                    
+                    // 清空表格
+                    $('#needs-table tbody').empty();
+                    
+                    // 填充表格
+                    needs.forEach(need => {
+                        const platformClass = `platform-${need.platform}`;
+                        const platformIcon = getPlatformIcon(need.platform);
+                        
+                        let tags = '';
+                        if (need.person_tag) tags += `<span class="tag person-tag">${need.person_tag}</span>`;
+                        if (need.time_tag) tags += `<span class="tag time-tag">${need.time_tag}</span>`;
+                        if (need.space_tag) tags += `<span class="tag space-tag">${need.space_tag}</span>`;
+                        if (need.event_tag) tags += `<span class="tag event-tag">${need.event_tag}</span>`;
+                        
+                        $('#needs-table tbody').append(`
+                            <tr>
+                                <td>${need.id}</td>
+                                <td>${need.search_keyword}</td>
+                                <td>${need.need_type}</td>
+                                <td><i class="${platformIcon} ${platformClass}"></i> ${need.platform}</td>
+                                <td>${need.content}</td>
+                                <td>${tags}</td>
+                                <td>${need.emotion_tag ? `<span class="tag emotion-tag">${need.emotion_tag}</span>` : ''}</td>
+                                <td>
+                                    <button class="btn btn-sm btn-info view-detail" data-id="${need.id}">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                    <a href="${need.url}" target="_blank" class="btn btn-sm btn-primary">
+                                        <i class="fas fa-external-link-alt"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                        `);
+                    });
+                    
+                    // 更新分页
+                    updatePagination(currentPage, totalPages);
+                    
+                    // 初始化DataTables
+                    if (needsTable) {
+                        needsTable.destroy();
+                    }
+                    
+                    needsTable = $('#needs-table').DataTable({
+                        paging: false,
+                        searching: false,
+                        info: false,
+                        language: {
+                            emptyTable: "没有数据",
+                            zeroRecords: "没有找到匹配的数据"
+                        }
+                    });
+                    
+                    hideLoading();
+                },
+                error: function(error) {
+                    console.error('Error loading needs:', error);
+                    hideLoading();
+                    alert('加载数据失败，请刷新页面重试');
+                }
+            });
+        }
+        
+        // 更新分页
+        function updatePagination(currentPage, totalPages) {
+            const pagination = $('#pagination');
+            pagination.empty();
+            
+            // 上一页
+            pagination.append(`
+                <li class="page-item ${currentPage === 1 ? 'disabled' : ''}">
+                    <a class="page-link" href="#" data-page="${currentPage - 1}" aria-label="Previous">
+                        <span aria-hidden="true">&laquo;</span>
+                    </a>
+                </li>
+            `);
+            
+            // 页码
+            const startPage = Math.max(1, currentPage - 2);
+            const endPage = Math.min(totalPages, currentPage + 2);
+            
+            for (let i = startPage; i <= endPage; i++) {
+                pagination.append(`
+                    <li class="page-item ${i === currentPage ? 'active' : ''}">
+                        <a class="page-link" href="#" data-page="${i}">${i}</a>
+                    </li>
+                `);
+            }
+            
+            // 下一页
+            pagination.append(`
+                <li class="page-item ${currentPage === totalPages ? 'disabled' : ''}">
+                    <a class="page-link" href="#" data-page="${currentPage + 1}" aria-label="Next">
+                        <span aria-hidden="true">&raquo;</span>
+                    </a>
+                </li>
+            `);
+        }
+        
+        // 获取平台图标
+        function getPlatformIcon(platform) {
+            switch (platform) {
+                case 'xiaohongshu':
+                    return 'fas fa-book';
+                case 'douyin':
+                    return 'fas fa-music';
+                case 'zhihu':
+                    return 'fas fa-question-circle';
+                default:
+                    return 'fas fa-globe';
+            }
+        }
+        
+        // 加载模型列表
+        function loadModels() {
+            $.ajax({
+                url: '/api/models',
+                method: 'GET',
+                success: function(response) {
+                    const models = response.models;
+                    const defaultModel = response.default_model;
+                    
+                    const modelSelect = $('#model-select');
+                    modelSelect.empty();
+                    
+                    models.forEach(model => {
+                        modelSelect.append(`
+                            <option value="${model.id}" ${model.id === defaultModel ? 'selected' : ''}>
+                                ${model.name} - ${model.description}
+                            </option>
+                        `);
+                    });
+                },
+                error: function(error) {
+                    console.error('Error loading models:', error);
+                    alert('加载模型列表失败');
+                }
+            });
+        }
+        
+        // 文档加载完成后执行
+        $(document).ready(function() {
+            // 初始加载
+            loadNeeds();
+            loadModels();
+            
+            // 标签页切换
+            $('#needs-tab').click(function(e) {
+                e.preventDefault();
+                switchTab('needs-tab');
+            });
+            
+            $('#crawl-tab').click(function(e) {
+                e.preventDefault();
+                switchTab('crawl-tab');
+            });
+            
+            $('#export-tab').click(function(e) {
+                e.preventDefault();
+                switchTab('export-tab');
+            });
+            
+            // 分页点击
+            $(document).on('click', '.page-link', function(e) {
+                e.preventDefault();
+                const page = $(this).data('page');
+                if (page && page >= 1 && page <= totalPages) {
+                    const searchTerm = $('#search-input').val();
+                    loadNeeds(page, searchTerm);
+                }
+            });
+            
+            // 搜索
+            $('#search-btn').click(function() {
+                const searchTerm = $('#search-input').val();
+                loadNeeds(1, searchTerm);
+            });
+            
+            // 回车搜索
+            $('#search-input').keypress(function(e) {
+                if (e.which === 13) {
+                    const searchTerm = $(this).val();
+                    loadNeeds(1, searchTerm);
+                }
+            });
+            
+            // 查看详情
+            $(document).on('click', '.view-detail', function() {
+                const id = $(this).data('id');
+                // 这里应该发送请求获取详情，但由于我们已经有所有数据，所以直接在前端处理
+                // 在实际应用中，可以添加一个获取详情的API
+                
+                // 模拟获取详情
+                showLoading();
+                
+                setTimeout(() => {
+                    const detailContent = $('#detail-content');
+                    detailContent.html(`
+                        <div class="alert alert-info">
+                            这里应该显示ID为${id}的需求详情，包括完整内容、标签等信息。
+                            <br>
+                            在实际应用中，可以添加一个获取详情的API。
+                        </div>
+                    `);
+                    
+                    $('#view-source').attr('href', '#');
+                    
+                    hideLoading();
+                    
+                    // 显示模态框
+                    const modal = new bootstrap.Modal(document.getElementById('detail-modal'));
+                    modal.show();
+                }, 500);
+            });
+            
+            // 爬取类型切换
+            $('input[name="crawl-type"]').change(function() {
+                if ($('#crawl-type-manual').is(':checked')) {
+                    $('#manual-keywords-container').show();
+                } else {
+                    $('#manual-keywords-container').hide();
+                }
+            });
+            
+            // 提交爬取表单
+            $('#crawl-form').submit(function(e) {
+                e.preventDefault();
+                
+                const model = $('#model-select').val();
+                const maxWorkers = $('#max-workers').val();
+                const isManual = $('#crawl-type-manual').is(':checked');
+                let keywords = [];
+                
+                if (isManual) {
+                    const manualKeywords = $('#manual-keywords').val();
+                    if (manualKeywords.trim()) {
+                        keywords = manualKeywords.split('\n').filter(kw => kw.trim());
+                    }
+                }
+                
+                if (isManual && keywords.length === 0) {
+                    alert('请输入至少一个关键词');
+                    return;
+                }
+                
+                showLoading();
+                
+                $.ajax({
+                    url: '/api/crawl',
+                    method: 'POST',
+                    contentType: 'application/json',
+                    data: JSON.stringify({
+                        model: model,
+                        max_workers: parseInt(maxWorkers),
+                        keywords: isManual ? keywords : []
+                    }),
+                    success: function(response) {
+                        hideLoading();
+                        alert(response.message);
+                        
+                        // 切换到需求信号标签页
+                        switchTab('needs-tab');
+                        
+                        // 重新加载数据
+                        loadNeeds();
+                    },
+                    error: function(error) {
+                        hideLoading();
+                        console.error('Error starting crawl:', error);
+                        alert('启动爬虫失败，请检查配置后重试');
+                    }
+                });
+            });
+            
+            // 导出数据
+            $('#export-btn').click(function() {
+                showLoading();
+                
+                $.ajax({
+                    url: '/api/export',
+                    method: 'GET',
+                    success: function(response) {
+                        hideLoading();
+                        
+                        $('#export-result').html(`
+                            <div class="alert alert-success">
+                                ${response.message}
+                                <br>
+                                <a href="/exports/needs_export.csv" download class="btn btn-sm btn-primary mt-2">
+                                    <i class="fas fa-download"></i> 下载CSV
+                                </a>
+                            </div>
+                        `);
+                    },
+                    error: function(error) {
+                        hideLoading();
+                        console.error('Error exporting data:', error);
+                        
+                        $('#export-result').html(`
+                            <div class="alert alert-danger">
+                                导出失败，请稍后重试
+                            </div>
+                        `);
+                    }
+                });
+            });
+        });
+    </script>
+</body>
+</html> 
